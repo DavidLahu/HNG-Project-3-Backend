@@ -1,6 +1,6 @@
 import os
 import re
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Request, UploadFile, File
 from supabase import Client, create_client
 import asyncio
 import httpx
@@ -9,6 +9,9 @@ from datetime import datetime, timezone
 from pydantic import BaseModel
 from app.auth.dependencies import require_auth, require_admin
 from app.limiter import limiter
+from app.cache import query_cache, cache_lock
+from app.normalization import normalize_filters
+from app.ingestion import process_csv
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -143,6 +146,21 @@ async def enrich_name(name: str) -> dict:
 
 
 def build_query(filters: dict, sort_by, order, page, limit):
+    # Generate cache key from normalized filters
+    cache_key = normalize_filters({
+        **filters,
+        "sort_by": sort_by,
+        "order": order,
+        "page": page,
+        "limit": limit,
+    })
+
+    # Check cache first
+    with cache_lock:
+        if cache_key in query_cache:
+            return query_cache[cache_key]
+
+    # Cache miss — hit Supabase
     query = supabase.table("tasktwoprofiles").select("*", count="exact")
 
     if filters.get("gender") is not None:
@@ -167,7 +185,13 @@ def build_query(filters: dict, sort_by, order, page, limit):
     end = start + limit - 1
     query = query.range(start, end)
 
-    return query.execute()
+    result = query.execute()
+
+    # Store in cache
+    with cache_lock:
+        query_cache[cache_key] = result
+
+    return result
 
 @router.get("/users/me")
 @limiter.limit("60/minute")
@@ -379,7 +403,21 @@ async def get_profile(
         "data": result.data[0]
     }
 
+@router.post("/profiles/upload")
+@limiter.limit("10/minute")
+async def upload_csv(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: dict = Depends(require_admin)
+):
+    if not file.filename.endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail={"status": "error", "message": "Only CSV files are accepted"}
+        )
 
+    result = await process_csv(file)
+    return result
 
 @router.get("/profiles")
 @limiter.limit("60/minute")
