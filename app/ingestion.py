@@ -55,6 +55,7 @@ async def process_csv(file: UploadFile) -> dict:
         "skipped": 0,
         "reasons": {
             "duplicate_name": 0,
+            "invalid_age": 0,
             "missing_fields": 0,
             "malformed_row": 0,
         }
