@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from supabase import Client, create_client
 from app.auth.dependencies import require_auth
-from app.auth.jwt import create_access_token, create_refresh_token
+from app.auth.jwt import create_access_token, create_refresh_token, verify_token
 from app.auth.store import (
     get_refresh_token_record,
     get_test_user,
