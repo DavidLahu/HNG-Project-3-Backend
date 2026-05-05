@@ -1,7 +1,9 @@
 from dotenv import load_dotenv
+import os
 import hashlib
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from supabase import Client, create_client
 from app.auth.jwt import verify_token
 from app.auth.store import get_user_by_id
 
