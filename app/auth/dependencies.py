@@ -21,6 +21,11 @@ async def require_auth(
 
     try:
         payload = verify_token(token)
+        # Check if access token has been revoked
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        revoked = supabase.table("revoked_access_tokens").select("id").eq("token_hash", token_hash).execute()
+        if revoked.data:
+            raise HTTPException(status_code=401, detail={"status": "error", "message": "Token has been revoked"})
     except ValueError:
         raise HTTPException(status_code=401, detail={"status": "error", "message": "Invalid or expired token"})
 

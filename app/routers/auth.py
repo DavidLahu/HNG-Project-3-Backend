@@ -308,6 +308,22 @@ async def logout(request: Request, body: RefreshRequest | None = None):
     if not token_record:
         raise HTTPException(status_code=401, detail={"status": "error", "message": "Invalid refresh token"})
 
+    # Blocklist the access token
+    access_token = request.cookies.get("access_token") or (
+    request.headers.get("Authorization", "").replace("Bearer ", "")
+        )
+    if access_token:
+        try:
+            payload = verify_token(access_token)
+            access_token_hash = hashlib.sha256(access_token.encode()).hexdigest()
+            expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+            supabase.table("revoked_access_tokens").insert({
+                "token_hash": access_token_hash,
+                "expires_at": expires_at.isoformat()
+            }).execute()
+        except ValueError:
+            pass  # token already expired, no need to blocklist
+
     revoke_refresh_token(token_hash)
     response = JSONResponse({"status": "success", "message": "Logged out successfully"})
     response.delete_cookie("access_token")
