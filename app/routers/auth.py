@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
+from supabase import Client, create_client
 from app.auth.dependencies import require_auth
 from app.auth.jwt import create_access_token, create_refresh_token
 from app.auth.store import (
@@ -32,6 +33,10 @@ GITHUB_CLIENT_ID = os.environ.get("GITHUB_CLIENT_ID", "test-client-id")
 GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET", "test-client-secret")
 GITHUB_REDIRECT_URI = os.environ.get("GITHUB_REDIRECT_URI", "http://localhost:8000/auth/github/callback")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+
+url: str = os.environ.get("SUPABASE_URL")
+key: str = os.environ.get("SUPABASE_KEY")
+supabase: Client = create_client(url, key)
 
 REFRESH_TOKEN_EXPIRE_MINUTES = 5
 pkce_store = {}

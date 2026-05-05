@@ -7,8 +7,11 @@ from app.auth.store import get_user_by_id
 
 load_dotenv()
 
-bearer_scheme = HTTPBearer()
+url: str = os.environ.get("SUPABASE_URL")
+key: str = os.environ.get("SUPABASE_KEY")
+supabase: Client = create_client(url, key)
 
+bearer_scheme = HTTPBearer()
 
 async def require_auth(
     request: Request,
