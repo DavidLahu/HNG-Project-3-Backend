@@ -1,5 +1,6 @@
 import csv
 import io
+import uuid6
 from dotenv import load_dotenv
 from datetime import datetime, timezone
 from fastapi import UploadFile
@@ -32,9 +33,10 @@ def validate_row(row: dict) -> tuple:
     return {"name": name}, None
 
 
+import uuid6
+
 async def insert_chunk(chunk: list) -> tuple:
     try:
-        # First check which names already exist
         names = [row["name"] for row in chunk]
         existing = supabase.table("tasktwoprofiles").select("name").in_("name", names).execute()
         existing_names = {r["name"] for r in existing.data}
@@ -42,12 +44,17 @@ async def insert_chunk(chunk: list) -> tuple:
         new_rows = [row for row in chunk if row["name"] not in existing_names]
         dupes = len(chunk) - len(new_rows)
         
+        # Add id to each row
+        for row in new_rows:
+            row["id"] = str(uuid6.uuid7())
+        
         if new_rows:
-            supabase.table("tasktwoprofiles").insert(new_rows).execute()
-            print("INSERT RESULT:", new_rows)
+            result = supabase.table("tasktwoprofiles").insert(new_rows).execute()
+            print("INSERT RESULT:", result)
         
         return len(new_rows), dupes
     except Exception as e:
+        print("INSERT ERROR:", str(e))
         return 0, len(chunk)
 
 
