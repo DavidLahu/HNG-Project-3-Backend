@@ -50,7 +50,6 @@ async def insert_chunk(chunk: list) -> tuple:
         
         if new_rows:
             result = supabase.table("tasktwoprofiles").insert(new_rows).execute()
-            print("INSERT RESULT:", result)
         
         return len(new_rows), dupes
     except Exception as e:
