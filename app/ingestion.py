@@ -34,16 +34,19 @@ def validate_row(row: dict) -> tuple:
 
 async def insert_chunk(chunk: list) -> tuple:
     try:
-        response = (
-            supabase.table("tasktwoprofiles")
-            .upsert(chunk, on_conflict="name", ignore_duplicates=True)
-            .execute()
-        )
-        inserted = len(response.data) if response.data else 0
-        dupes = len(chunk) - inserted
-        return inserted, dupes
-    except Exception:
-        # If entire chunk fails, skip it and count all as skipped
+        # First check which names already exist
+        names = [row["name"] for row in chunk]
+        existing = supabase.table("tasktwoprofiles").select("name").in_("name", names).execute()
+        existing_names = {r["name"] for r in existing.data}
+        
+        new_rows = [row for row in chunk if row["name"] not in existing_names]
+        dupes = len(chunk) - len(new_rows)
+        
+        if new_rows:
+            supabase.table("tasktwoprofiles").insert(new_rows).execute()
+        
+        return len(new_rows), dupes
+    except Exception as e:
         return 0, len(chunk)
 
 
