@@ -92,3 +92,7 @@ app.include_router(profiles.router)
 @app.get("/")
 async def root():
     return {"message": "Root point is okay"}
+
+@app.api_route("/health", methods=["GET", "HEAD"], include_in_schema=False)
+async def health():
+    return {"status": "ok"}
